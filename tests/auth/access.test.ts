@@ -53,14 +53,14 @@ describe("FR-SYS-06 access check", () => {
   });
 
   it("explains where each permission comes from", async () => {
-    const manager = await createAccount({ role: "MANAGER", fullName: "Nadine Khalil" });
+    const manager = await createAccount({ role: "MANAGER", fullName: "Adem Hamizi" });
     const employee = await createAccount({ role: "EMPLOYEE" });
     await db
       .insert(staffPermission)
       .values({ staffId: employee.accountId, permissionCode: "VIEW_SALES_REPORTS", grantedBy: manager.accountId });
 
     const summary = await accessSummary(employee.accountId, "EMPLOYEE");
-    expect(summary.find((line) => line.code === "VIEW_SALES_REPORTS")).toMatchObject({ grantedBy: "Nadine Khalil" });
+    expect(summary.find((line) => line.code === "VIEW_SALES_REPORTS")).toMatchObject({ grantedBy: "Adem Hamizi" });
     expect(summary.find((line) => line.code === "VIEW_ORDERS")).toMatchObject({ grantedBy: null });
   });
 });

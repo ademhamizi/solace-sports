@@ -1,4 +1,6 @@
 // Demo data for development and the Phase IV presentation. Every password here is a test value.
+// Brands are made up for the demo.
+import type { CustomerSeed, ProductSeed } from "./loaders";
 
 export const people = {
   manager: { fullName: "Adem Hamizi", email: "manager@solace.test", password: "Manager-Solace-2026" },
@@ -12,43 +14,33 @@ export const people = {
       email: "maya@solace.test",
       password: "RunFast2026",
       phone: "+961 3 214 778",
-      address: { street: "Hamra St, Bldg 12", city: "Beirut", notes: "3rd floor" },
+      addresses: [{ street: "Hamra St, Bldg 12", city: "Beirut", phone: "+961 3 214 778", notes: "3rd floor" }],
     },
     {
       fullName: "Karim Nassar",
       email: "karim@solace.test",
       password: "RunFast2026",
       phone: "+961 70 551 902",
-      address: { street: "Main Rd, Kaslik", city: "Jounieh", notes: null },
+      addresses: [{ street: "Main Rd, Kaslik", city: "Jounieh", phone: "+961 70 551 902" }],
     },
     {
       fullName: "Lea Aoun",
       email: "lea@solace.test",
       password: "RunFast2026",
       phone: "+961 71 330 415",
-      address: { street: "Al Mina Corniche", city: "Tripoli", notes: "Call on arrival" },
+      addresses: [{ street: "Al Mina Corniche", city: "Tripoli", phone: "+961 71 330 415", notes: "Call on arrival" }],
     },
-  ],
+  ] satisfies CustomerSeed[],
 };
 
 export const categories = ["Footwear", "Apparel", "Equipment", "Protection", "Bags & Accessories"];
 export const sports = ["Football", "Basketball", "Tennis", "Padel", "Running", "Swimming", "Fitness"];
 
-type Variant = [size: string, color: string, stock: number];
-
-export type ProductSeed = {
-  name: string;
-  category: string;
-  sport: string;
-  price: string;
-  threshold?: number;
-  description: string;
-  variants: Variant[];
-};
-
 export const products: ProductSeed[] = [
   {
     name: "Strike Pro FG Boots",
+    brand: "Kinetik",
+    gender: "MEN",
     category: "Footwear",
     sport: "Football",
     price: "129.00",
@@ -64,6 +56,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Match Ball Size 5",
+    brand: "Rally",
     category: "Equipment",
     sport: "Football",
     price: "34.90",
@@ -72,6 +65,8 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Club Training Jersey",
+    brand: "Solace",
+    gender: "UNISEX",
     category: "Apparel",
     sport: "Football",
     price: "29.00",
@@ -85,6 +80,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Shin Guards Lite",
+    brand: "Kinetik",
     category: "Protection",
     sport: "Football",
     price: "19.50",
@@ -97,6 +93,8 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Court Grip Mid",
+    brand: "Northline",
+    gender: "MEN",
     category: "Footwear",
     sport: "Basketball",
     price: "149.00",
@@ -112,6 +110,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Indoor Game Ball Size 7",
+    brand: "Rally",
     category: "Equipment",
     sport: "Basketball",
     price: "44.00",
@@ -120,6 +119,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Ankle Support Brace",
+    brand: "Solace",
     category: "Protection",
     sport: "Basketball",
     price: "24.00",
@@ -132,6 +132,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Baseline 100 Racket",
+    brand: "Rally",
     category: "Equipment",
     sport: "Tennis",
     price: "189.00",
@@ -144,6 +145,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Tour Tennis Balls",
+    brand: "Rally",
     category: "Equipment",
     sport: "Tennis",
     price: "9.90",
@@ -153,18 +155,21 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Clay Court Shoe",
+    brand: "Northline",
+    gender: "WOMEN",
     category: "Footwear",
     sport: "Tennis",
     price: "119.00",
     description: "Full herringbone sole that sheds clay with every step.",
     variants: [
-      ["40", "White/Clay", 5],
-      ["42", "White/Clay", 7],
-      ["44", "White/Clay", 4],
+      ["37", "White/Clay", 5],
+      ["38", "White/Clay", 7],
+      ["40", "White/Clay", 4],
     ],
   },
   {
     name: "Vibora Carbon Padel Racket",
+    brand: "Kinetik",
     category: "Equipment",
     sport: "Padel",
     price: "159.00",
@@ -174,6 +179,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Padel Balls",
+    brand: "Rally",
     category: "Equipment",
     sport: "Padel",
     price: "7.50",
@@ -183,6 +189,8 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Tempo Road Runner",
+    brand: "Northline",
+    gender: "MEN",
     category: "Footwear",
     sport: "Running",
     price: "139.00",
@@ -197,6 +205,8 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Featherweight Run Tee",
+    brand: "Solace",
+    gender: "WOMEN",
     category: "Apparel",
     sport: "Running",
     price: "24.00",
@@ -209,6 +219,8 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Hydration Vest 5L",
+    brand: "Northline",
+    gender: "UNISEX",
     category: "Bags & Accessories",
     sport: "Running",
     price: "64.00",
@@ -220,6 +232,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Mirage Anti-Fog Goggles",
+    brand: "Solace",
     category: "Bags & Accessories",
     sport: "Swimming",
     price: "21.00",
@@ -231,6 +244,8 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Training Swim Cap",
+    brand: "Solace",
+    gender: "UNISEX",
     category: "Apparel",
     sport: "Swimming",
     price: "9.00",
@@ -239,6 +254,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Hex Dumbbell 10 kg",
+    brand: "Kinetik",
     category: "Equipment",
     sport: "Fitness",
     price: "39.00",
@@ -248,6 +264,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Grip Yoga Mat 6 mm",
+    brand: "Solace",
     category: "Equipment",
     sport: "Fitness",
     price: "35.00",
@@ -259,6 +276,7 @@ export const products: ProductSeed[] = [
   },
   {
     name: "Resistance Band Set",
+    brand: "Kinetik",
     category: "Equipment",
     sport: "Fitness",
     price: "18.00",
@@ -291,5 +309,42 @@ export const gearRules = [
     level: "ADVANCED",
     budget: ["150.00", "300.00"],
     products: ["Vibora Carbon Padel Racket", "Padel Balls"],
+  },
+] as const;
+
+/** Orders by customer index, with [product, size, quantity] lines. */
+export const orders = [
+  {
+    customer: 0,
+    status: "DELIVERED",
+    days: 12,
+    method: "ONLINE_SIM",
+    lines: [
+      ["Tempo Road Runner", "42", 1],
+      ["Featherweight Run Tee", "M", 2],
+    ],
+  },
+  { customer: 0, status: "PROCESSING", days: 2, method: "COD", lines: [["Grip Yoga Mat 6 mm", "183 cm", 1]] },
+  {
+    customer: 1,
+    status: "SHIPPED",
+    days: 4,
+    method: "ONLINE_SIM",
+    lines: [
+      ["Baseline 100 Racket", "G2", 1],
+      ["Tour Tennis Balls", "4-pack", 3],
+    ],
+  },
+  { customer: 1, status: "PENDING", days: 0, method: "COD", lines: [["Match Ball Size 5", "5", 1]] },
+  { customer: 2, status: "CANCELLED", days: 6, method: "COD", lines: [["Court Grip Mid", "42", 1]] },
+  {
+    customer: 2,
+    status: "PENDING",
+    days: 1,
+    method: "ONLINE_SIM",
+    lines: [
+      ["Vibora Carbon Padel Racket", "One size", 1],
+      ["Padel Balls", "3-pack", 2],
+    ],
   },
 ] as const;

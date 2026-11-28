@@ -16,7 +16,8 @@
     "db:migrate": "tsx --conditions=react-server --env-file-if-exists=.env scripts/db-migrate.mts",
     "db:seed": "tsx --conditions=react-server --env-file-if-exists=.env scripts/db-seed.mts",
     "db:setup": "npm run db:migrate && npm run db:seed",
-    "db:reset": "tsx --conditions=react-server --env-file-if-exists=.env scripts/db-reset.mts && npm run db:setup"
+    "db:reset": "tsx --conditions=react-server --env-file-if-exists=.env scripts/db-reset.mts && npm run db:setup",
+    "db:reset:phase3": "tsx --conditions=react-server --env-file-if-exists=.env scripts/db-reset.mts && npm run db:migrate && tsx --conditions=react-server --env-file-if-exists=.env scripts/db-seed.mts --phase3"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

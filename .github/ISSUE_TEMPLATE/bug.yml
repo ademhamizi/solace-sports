@@ -1,0 +1,24 @@
+name: Bug
+description: Something does not work as the requirements say
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as rana@solace.test
+        2. Open /office/stock
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement or test case
+      placeholder: FR-SYS-02 / TC-SYS-02-01

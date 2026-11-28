@@ -1,0 +1,30 @@
+name: Task
+description: A piece of work from the Phase IV plan
+labels: [task]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options:
+        - Customer (Member 1)
+        - Employee (Member 2)
+        - Manager (Member 3)
+        - System (Member 4)
+        - Gear Finder, reports, deployment (Member 5)
+    validations:
+      required: true
+  - type: input
+    id: requirements
+    attributes:
+      label: Requirements
+      placeholder: FR-CUS-17, FR-CUS-18
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What a reviewer can check to call this finished.
+    validations:
+      required: true

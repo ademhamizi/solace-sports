@@ -1,7 +1,7 @@
 // Demo data for development and the Phase IV presentation. Every password here is a test value.
 
 export const people = {
-  manager: { fullName: "Nadine Khalil", email: "manager@solace.test", password: "Manager-Solace-2026" },
+  manager: { fullName: "Adem Hamizi", email: "manager@solace.test", password: "Manager-Solace-2026" },
   employees: [
     { fullName: "Rana Saliba", email: "rana@solace.test", password: "Employee-Solace-2026" },
     { fullName: "Omar Fares", email: "omar@solace.test", password: "Employee-Solace-2026" },

@@ -1,0 +1,163 @@
+# SOLACE SPORTS
+
+Online store and back office for a sports retailer in Lebanon. CSC 490 Software Engineering, Phase IV.
+
+Customers browse, build kits and order gear. Employees process orders and stock. Managers run the catalogue, the staff and the audit log. Everyone signs in through the same door and sees only what their role allows.
+
+## Quick start
+
+You need Node.js 22. No database server is needed: development uses [PGlite](https://pglite.dev), a full PostgreSQL that runs inside Node and stores its files in `.data/`.
+
+```bash
+npm install
+npm run db:setup     # create the tables and load demo data
+npm run dev          # http://localhost:3000
+```
+
+Stop `npm run dev` before running any `db:` script. PGlite allows one process at a time.
+
+### Demo accounts
+
+| Role     | Email                 | Password               |
+| -------- | --------------------- | ---------------------- |
+| Manager  | `manager@solace.test` | `Manager-Solace-2026`  |
+| Employee | `rana@solace.test`    | `Employee-Solace-2026` |
+| Employee | `omar@solace.test`    | `Employee-Solace-2026` |
+| Customer | `maya@solace.test`    | `RunFast2026`          |
+
+Rana holds a granted `ADJUST_STOCK` permission. Omar has only the employee role. These passwords exist only in the seed data.
+
+## Stack
+
+| Layer              | Choice                                                       |
+| ------------------ | ------------------------------------------------------------ |
+| Web and app server | Next.js 16 (App Router, Server Components, Server Actions)   |
+| Language           | TypeScript                                                   |
+| UI                 | React 19, Tailwind CSS 4, Archivo and IBM Plex Mono          |
+| Database           | PostgreSQL 17: Supabase when shared, PGlite on a laptop      |
+| Data access        | Drizzle ORM with versioned SQL migrations                    |
+| Passwords          | Argon2id (`@node-rs/argon2`): 19 MiB, 2 iterations, own salt |
+| Validation         | Zod                                                          |
+| Tests              | Vitest, against a real in-memory PostgreSQL                  |
+
+## Architecture
+
+The code follows the four layers of Phase III, Section VII.B. Each layer only calls the one below it.
+
+| Layer (Phase III)                      | Folder                      | What lives there                                         |
+| -------------------------------------- | --------------------------- | -------------------------------------------------------- |
+| User interface                         | `src/app`, `src/components` | Pages, forms and shared UI pieces                        |
+| User communications                    | `src/server/auth`           | Sign-in, sessions, lockout, password reset, access check |
+| Information retrieval and modification | `src/server/modules/*`      | One folder per sub-system in Table 9                     |
+| System database                        | `src/server/db`             | Schema, migrations, triggers, seed data                  |
+
+```
+src/
+├── app/                      pages (thin: check access, call a module, render)
+│   ├── (auth)/               login, register, forgot and reset password        M4
+│   ├── account/              customer account and password & security           M1, M4
+│   └── office/               back office, menus filtered by permission
+│       ├── audit-log/        manager's view of the audit log                    M4
+│       ├── orders/  stock/                                                      M2
+│       ├── products/  employees/                                                M3
+│       └── gear-finder/  reports/                                               M5
+├── components/               logo, buttons, fields, notices, idle-timeout warning
+├── lib/                      small helpers shared by server and browser
+└── server/                   never sent to the browser
+    ├── auth/                 user communications layer                         M4
+    ├── db/                   schema, migrations, seed                          M4
+    └── modules/
+        ├── accounts/  audit/                                                   M4
+        ├── catalog/  cart/  checkout/                                          M1
+        ├── orders/  inventory/                                                 M2 (orders shared with M1)
+        └── gear-finder/  reports/                                              M5
+tests/                        one file per area, test names carry Phase III test case IDs
+```
+
+## Building your module
+
+**Protect every page and server action.** The first line decides who may continue. A refusal answers HTTP 403 and is written to the audit log (FR-SYS-06).
+
+```ts
+import { requirePermission } from "@/server/auth/current";
+import { Permission } from "@/server/auth/permissions";
+
+export default async function StockPage() {
+  const viewer = await requirePermission(Permission.ViewStock);
+  // ...
+}
+```
+
+`requireViewer()` asks only for a signed-in account. `requireOwnership(viewer, ownerId)` checks the "Own" permissions, for example a customer opening one of their orders. `getViewer()` returns the account or `null` and never redirects.
+
+**Tag staff changes with who made them.** Prices, thresholds, stock levels, order statuses and grants are audited by database triggers. Run the write inside `withActor` and the entry carries the right name:
+
+```ts
+import { withActor } from "@/server/db";
+
+await withActor(viewer, (tx) =>
+  tx.update(productVariant).set({ stockQuantity: 14 }).where(eq(productVariant.variantId, id)),
+);
+```
+
+Checkout should do the same with the customer as the actor. Customer changes are left out of the audit log, since the order history covers them.
+
+**Change the schema through migrations.** Edit `src/server/db/schema/*.ts`, run `npm run db:generate`, then `npm run db:migrate`, and commit the new file in `src/server/db/migrations`. Never edit a migration that is already on `main`.
+
+## Database
+
+The schema follows the ER model in Phase III Appendix C, in five areas: accounts and access, catalogue, shopping, orders and payments, and Gear Finder rules. Additions to the Phase I schema: `session` and `login_attempt` for sign-in, `delivery_phone` on orders (FR-CUS-26), a `REFUNDED` payment status (Member 2's refunds), and old and new values on `audit_log`.
+
+The database enforces these rules itself, whatever code runs against it:
+
+- stock never falls below zero, and every product variant is unique per size and colour
+- one account per email, stored in lower case
+- Delivered and Cancelled orders cannot change
+- a grant needs a delegable permission, an active employee and an active manager (FR-SYS-07)
+- the audit log is append-only. Updates, deletes and `TRUNCATE` are refused, and rows older than one year may be purged
+- row level security is on for every table, so Supabase's public Data API sees nothing (IF-3)
+
+### Using the shared Supabase database
+
+1. Create a project in the Frankfurt region and copy the **Session pooler** connection string.
+2. `cp .env.example .env` and set `DATABASE_URL` to that string.
+3. `npm run db:setup` once for the whole team. After that, each schema change only needs `npm run db:migrate`.
+
+## Security requirements in code
+
+| Requirement | Where                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| FR-SYS-01   | `server/auth/sign-in.ts`: one path, one generic error, timing-safe for unknown emails       |
+| FR-SYS-02   | `server/auth/lockout.ts`: 5 failures lock the address for 15 minutes                        |
+| FR-SYS-03   | `server/auth/password.ts`: 8 or 15 characters, breached list, no composition rules          |
+| FR-SYS-04   | `server/auth/recovery.ts`: single-use link, 30 minutes, only the SHA-256 is stored          |
+| FR-SYS-05   | `server/auth/sessions.ts`: 128-bit token, idle 15 or 30 minutes, 12 hours at most           |
+| FR-SYS-06   | `server/auth/current.ts`: `requirePermission`, 403 plus an audit entry                      |
+| FR-SYS-07   | migration `0002`: grant trigger                                                             |
+| FR-SYS-08   | migration `0002` triggers, `server/modules/audit`, `/office/audit-log`                      |
+| FR-SYS-10   | `server/modules/accounts/security.ts`: `closeAccount`                                       |
+| NFR-04      | `server/auth/policy.ts`, cookie flags in `current.ts`, security headers in `next.config.ts` |
+| IF-1        | `components/session-timeout.tsx`: 60-second warning before an idle sign-out                 |
+
+All the limits live in one file, `src/server/auth/policy.ts`.
+
+## Scripts
+
+| Command                 | What it does                                               |
+| ----------------------- | ---------------------------------------------------------- |
+| `npm run dev`           | Start the app on port 3000                                 |
+| `npm test`              | Run every test against a fresh in-memory database          |
+| `npm run test:coverage` | Same, with a coverage report (NFR-08 asks for 70% or more) |
+| `npm run lint`          | ESLint                                                     |
+| `npm run typecheck`     | TypeScript, including route types                          |
+| `npm run db:generate`   | Write a migration from schema changes                      |
+| `npm run db:migrate`    | Apply pending migrations                                   |
+| `npm run db:seed`       | Load demo data into an empty database                      |
+| `npm run db:reset`      | Delete the local database and set it up again              |
+
+## Working together
+
+- Branch from `main` as `feature/<module>-<topic>`, for example `feature/orders-status-update`.
+- Open a pull request. CI runs lint, types, tests and a production build, and it must pass before merging.
+- Link the issue and list the Phase III requirement IDs in the pull request.
+- Name tests after the Phase III test cases they cover (`TC-EMP-07-01 ...`) so the report can point at them.

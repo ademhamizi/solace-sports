@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, numeric, pgTable, timestamp, unique, varchar } from "drizzle-orm/pg-core";
 
+export const genders = ["MEN", "WOMEN", "UNISEX", "KIDS"] as const;
+
 export const category = pgTable("category", {
   categoryId: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: varchar({ length: 60 }).notNull().unique(),
@@ -24,6 +26,8 @@ export const product = pgTable(
       .notNull()
       .references(() => sport.sportId, { onDelete: "restrict" }),
     name: varchar({ length: 120 }).notNull(),
+    brand: varchar({ length: 60 }),
+    gender: varchar({ length: 10, enum: genders }),
     description: varchar({ length: 2000 }),
     price: numeric({ precision: 10, scale: 2 }).notNull(),
     imageUrl: varchar({ length: 500 }),
@@ -34,8 +38,10 @@ export const product = pgTable(
   (t) => [
     check("ck_product_price", sql`${t.price} >= 0`),
     check("ck_product_threshold", sql`${t.lowStockThreshold} >= 0`),
+    check("ck_product_gender", sql`${t.gender} in ('MEN', 'WOMEN', 'UNISEX', 'KIDS')`),
     index().on(t.categoryId),
     index().on(t.sportId),
+    index().on(t.brand),
   ],
 );
 

@@ -22,6 +22,20 @@
       "when": 1795870076332,
       "tag": "0002_rules_and_audit_trail",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795872976827,
+      "tag": "0003_brand_gender_and_stock_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795872986600,
+      "tag": "0004_stock_alert_rules",
+      "breakpoints": true
     }
   ]
 }

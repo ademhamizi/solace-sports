@@ -16,16 +16,25 @@ npm run dev          # http://localhost:3000
 
 Stop `npm run dev` before running any `db:` script. PGlite allows one process at a time.
 
+### Two data sets
+
+| Command                   | Loads                                                                                                                 | Use it for                        |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `npm run db:reset`        | Demo store: 20 products with brands, 6 orders, Gear Finder rules, alerts, a week of audit history                     | Building and the presentation     |
+| `npm run db:reset:phase3` | Phase III Appendix F (Table 14), word for word: Running Shoe X1, SO-2001 to SO-2007, order 1001, every listed account | Running the Chapter IX test cases |
+
+Both wipe the local database first. Appendix F leaves a few passwords blank. Those accounts use `Solace-Test-2026` (customers) or `Solace-Test-Staff-2026` (staff).
+
 ### Demo accounts
 
-| Role     | Email                 | Password               |
-| -------- | --------------------- | ---------------------- |
-| Manager  | `manager@solace.test` | `Manager-Solace-2026`  |
-| Employee | `rana@solace.test`    | `Employee-Solace-2026` |
-| Employee | `omar@solace.test`    | `Employee-Solace-2026` |
-| Customer | `maya@solace.test`    | `RunFast2026`          |
+| Role     | Name        | Email                 | Password               |
+| -------- | ----------- | --------------------- | ---------------------- |
+| Manager  | Adem Hamizi | `manager@solace.test` | `Manager-Solace-2026`  |
+| Employee | Rana Saliba | `rana@solace.test`    | `Employee-Solace-2026` |
+| Employee | Omar Fares  | `omar@solace.test`    | `Employee-Solace-2026` |
+| Customer | Maya Haddad | `maya@solace.test`    | `RunFast2026`          |
 
-Rana holds a granted `ADJUST_STOCK` permission. Omar has only the employee role. These passwords exist only in the seed data.
+Rana holds a granted `ADJUST_STOCK` permission and has one low-stock alert open. Omar has only the employee role. These passwords exist only in the seed data.
 
 ## Stack
 
@@ -106,11 +115,19 @@ Checkout should do the same with the customer as the actor. Customer changes are
 
 ## Database
 
-The schema follows the ER model in Phase III Appendix C, in five areas: accounts and access, catalogue, shopping, orders and payments, and Gear Finder rules. Additions to the Phase I schema: `session` and `login_attempt` for sign-in, `delivery_phone` on orders (FR-CUS-26), a `REFUNDED` payment status (Member 2's refunds), and old and new values on `audit_log`.
+The schema follows the ER model in Phase III Appendix C, in the five areas of Appendix B: accounts and access, catalogue, shopping, orders and payments, and stock alerts. Gear Finder rules sit beside the catalogue. Additions to the Phase I schema:
+
+- `session` and `login_attempt` for sign-in (FR-SYS-02, FR-SYS-05)
+- `brand` and `gender` on products (FR-CUS-09, FR-CUS-12)
+- `phone` on saved addresses and `delivery_phone` on orders (FR-CUS-26)
+- `stock_alert` for low-stock alerts (FR-EMP-28 to 30, FR-MGR-26)
+- a `REFUNDED` payment status (Member 2's refunds)
+- old and new values on `audit_log` (FR-SYS-08)
 
 The database enforces these rules itself, whatever code runs against it:
 
 - stock never falls below zero, and every product variant is unique per size and colour
+- one open low-stock alert per variant, closed automatically when a manager updates that variant's stock
 - one account per email, stored in lower case
 - Delivered and Cancelled orders cannot change
 - a grant needs a delegable permission, an active employee and an active manager (FR-SYS-07)
@@ -143,17 +160,18 @@ All the limits live in one file, `src/server/auth/policy.ts`.
 
 ## Scripts
 
-| Command                 | What it does                                               |
-| ----------------------- | ---------------------------------------------------------- |
-| `npm run dev`           | Start the app on port 3000                                 |
-| `npm test`              | Run every test against a fresh in-memory database          |
-| `npm run test:coverage` | Same, with a coverage report (NFR-08 asks for 70% or more) |
-| `npm run lint`          | ESLint                                                     |
-| `npm run typecheck`     | TypeScript, including route types                          |
-| `npm run db:generate`   | Write a migration from schema changes                      |
-| `npm run db:migrate`    | Apply pending migrations                                   |
-| `npm run db:seed`       | Load demo data into an empty database                      |
-| `npm run db:reset`      | Delete the local database and set it up again              |
+| Command                   | What it does                                               |
+| ------------------------- | ---------------------------------------------------------- |
+| `npm run dev`             | Start the app on port 3000                                 |
+| `npm test`                | Run every test against a fresh in-memory database          |
+| `npm run test:coverage`   | Same, with a coverage report (NFR-08 asks for 70% or more) |
+| `npm run lint`            | ESLint                                                     |
+| `npm run typecheck`       | TypeScript, including route types                          |
+| `npm run db:generate`     | Write a migration from schema changes                      |
+| `npm run db:migrate`      | Apply pending migrations                                   |
+| `npm run db:seed`         | Load demo data into an empty database                      |
+| `npm run db:reset`        | Delete the local database and set it up again              |
+| `npm run db:reset:phase3` | Same, with the Phase III Appendix F test data              |
 
 ## Working together
 

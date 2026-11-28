@@ -14,6 +14,7 @@ export const address = pgTable(
       .references(() => customer.customerId, { onDelete: "cascade" }),
     street: varchar({ length: 200 }).notNull(),
     city: varchar({ length: 100 }).notNull(),
+    phone: varchar({ length: 20 }),
     notes: varchar({ length: 300 }),
     isDefault: boolean().notNull().default(false),
   },

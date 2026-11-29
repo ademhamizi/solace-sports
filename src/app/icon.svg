@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#11130f"/>
-  <path d="M9 24 15 8h3l-6 16zm6 0 6-16h3l-6 16z" fill="#d3df49"/>
-  <path d="M3 24 9 8h3L6 24z" fill="#d3df49" fill-opacity=".45"/>
+  <clipPath id="b"><circle cx="16" cy="16" r="15"/></clipPath>
+  <circle cx="16" cy="16" r="15" fill="#D3E04A"/>
+  <g clip-path="url(#b)" fill="none" stroke="#fff" stroke-width="1.6">
+    <circle cx="-3.6" cy="16" r="15.6"/>
+    <circle cx="35.6" cy="16" r="15.6"/>
+  </g>
 </svg>

@@ -10,6 +10,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
+  // Lets a phone on the same Wi-Fi open the dev server (npm run dev only; no effect on a build).
+  allowedDevOrigins: ["192.168.*.*"],
   experimental: {
     authInterrupts: true,
   },

@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+import { Package, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Notice } from "@/components/ui/notice";
@@ -22,6 +22,21 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         <h1 className="display mt-3 text-5xl">{viewer.fullName}</h1>
         <p className="mt-3 text-mute">{viewer.email}</p>
       </header>
+
+      <Link
+        href="/orders"
+        className="group flex items-center gap-4 rounded-2xl border border-line bg-chalk p-5 transition hover:border-ink"
+      >
+        <span className="grid size-11 place-items-center rounded-xl bg-lime">
+          <Package className="size-5" aria-hidden="true" />
+        </span>
+        <span>
+          <span className="block font-semibold">My orders</span>
+          <span className="block text-sm text-mute">
+            Follow your orders, see their history, or cancel one that is Pending.
+          </span>
+        </span>
+      </Link>
 
       <Link
         href="/account/security"

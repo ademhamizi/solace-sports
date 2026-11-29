@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { eq, isNull } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { permissionsOf } from "@/server/auth/access";
@@ -23,8 +25,11 @@ describe("demo data", () => {
 
   it("loads the catalogue with brands", async () => {
     const rows = await db.select().from(product);
-    expect(rows).toHaveLength(20);
+    expect(rows).toHaveLength(50);
     expect(rows.every((row) => row.brand)).toBe(true);
+    for (const row of rows) {
+      expect(existsSync(join("public", row.imageUrl ?? "missing")), `photo for ${row.name}`).toBe(true);
+    }
   });
 
   it("gives Rana a granted ADJUST_STOCK, with one alert open and one closed by the manager", async () => {

@@ -21,6 +21,18 @@ const stockStatus = sql<StockStatus>`case
   else 'in-stock'
 end`;
 
+export async function countStockShortages() {
+  const [totals] = await db
+    .select({
+      low: sql<number>`count(*) filter (where ${stockStatus} = 'low')`.mapWith(Number),
+      out: sql<number>`count(*) filter (where ${stockStatus} = 'out')`.mapWith(Number),
+    })
+    .from(productVariant)
+    .innerJoin(product, eq(product.productId, productVariant.productId));
+
+  return totals;
+}
+
 export async function listStock({ q, status, category, sport, page = 1 }: StockFilters) {
   const conditions: SQL[] = [];
   if (q) {

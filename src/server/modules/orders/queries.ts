@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, gte, ilike, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import {
   account,
@@ -32,6 +32,21 @@ const orderSummary = {
   status: orderStatus.displayName,
   total: customerOrder.totalAmount,
 };
+
+export async function countWorkQueueOrders() {
+  const rows = await db
+    .select({ status: customerOrder.statusCode, total: count() })
+    .from(customerOrder)
+    .where(inArray(customerOrder.statusCode, ["PENDING", "PROCESSING", "SHIPPED"]))
+    .groupBy(customerOrder.statusCode);
+
+  const totals = new Map(rows.map(({ status, total }) => [status, total]));
+  return {
+    pending: totals.get("PENDING") ?? 0,
+    processing: totals.get("PROCESSING") ?? 0,
+    shipped: totals.get("SHIPPED") ?? 0,
+  };
+}
 
 export async function listStaffOrders({ status, q, from, to, page = 1 }: OrderFilters) {
   const conditions: SQL[] = [];

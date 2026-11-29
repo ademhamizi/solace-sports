@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
 import { type Actor, withActor } from "@/server/db";
-import { productVariant } from "@/server/db/schema";
+import { isUniqueViolation } from "@/server/db/errors";
+import { product, productVariant, stockAlert } from "@/server/db/schema";
 
 const maxStock = 2_147_483_647;
 const stockReference = z.object({
@@ -42,4 +43,36 @@ export async function adjustStock(
     await tx.update(productVariant).set({ stockQuantity: nextStock }).where(eq(productVariant.variantId, variantId));
     return { notice: "Stock updated." };
   });
+}
+
+export async function sendLowStockAlert(viewer: Actor, variantId: number): Promise<FormState> {
+  if (!Number.isInteger(variantId) || variantId < 1 || variantId > maxStock) {
+    return { error: "Invalid stock variant." };
+  }
+
+  try {
+    return await withActor(viewer, async (tx) => {
+      const [variant] = await tx
+        .select({ quantity: productVariant.stockQuantity, threshold: product.lowStockThreshold })
+        .from(productVariant)
+        .innerJoin(product, eq(product.productId, productVariant.productId))
+        .where(eq(productVariant.variantId, variantId))
+        .for("update", { of: productVariant });
+
+      if (!variant) return { error: "Variant not found." };
+      if (variant.quantity > variant.threshold) return { error: "This variant is no longer low or out of stock." };
+
+      await tx.insert(stockAlert).values({
+        variantId,
+        sentBy: viewer.accountId,
+        quantityAtSend: variant.quantity,
+      });
+      return { notice: "Low-stock alert sent." };
+    });
+  } catch (error) {
+    if (isUniqueViolation(error, "uq_stock_alert_open")) {
+      return { error: "An open alert already exists for this variant." };
+    }
+    throw error;
+  }
 }

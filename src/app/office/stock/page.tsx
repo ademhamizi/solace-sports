@@ -6,8 +6,9 @@ import { cx } from "@/lib/cx";
 import { can, requirePermission } from "@/server/auth/current";
 import { Permission } from "@/server/auth/permissions";
 import { listStock, stockFilterOptions, stockStatuses } from "@/server/modules/inventory/queries";
-import { adjustStockAction } from "./actions";
+import { adjustStockAction, sendLowStockAlertAction } from "./actions";
 import { AdjustStockForm } from "./adjust-stock-form";
+import { SendAlertForm } from "./send-alert-form";
 
 export const metadata: Metadata = { title: "Stock" };
 
@@ -44,6 +45,7 @@ function pageHref(filters: z.infer<typeof filtersSchema>, page: number) {
 export default async function StockPage({ searchParams }: PageProps<"/office/stock">) {
   const viewer = await requirePermission(Permission.ViewStock);
   const canAdjust = can(viewer, Permission.AdjustStock);
+  const canSendAlert = viewer.roleCode === "EMPLOYEE";
   const filters = filtersSchema.parse(await searchParams);
   const [{ rows, page, pages }, { categories, sports }] = await Promise.all([listStock(filters), stockFilterOptions()]);
 
@@ -143,6 +145,15 @@ export default async function StockPage({ searchParams }: PageProps<"/office/sto
                     >
                       {statuses[row.status].label}
                     </span>
+                    {canSendAlert && (row.status !== "in-stock" || row.hasOpenAlert) ? (
+                      <SendAlertForm
+                        sku={row.sku}
+                        alreadyOpen={row.hasOpenAlert}
+                        action={sendLowStockAlertAction.bind(null, row.variantId)}
+                      />
+                    ) : (
+                      row.hasOpenAlert && <p className="mt-2 text-xs font-medium text-mute">Alert already open</p>
+                    )}
                   </td>
                   {canAdjust && (
                     <td className="px-5 py-4">

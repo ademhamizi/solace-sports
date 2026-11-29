@@ -1,7 +1,7 @@
 import "server-only";
-import { and, count, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, exists, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { category, product, productVariant, sport } from "@/server/db/schema";
+import { category, product, productVariant, sport, stockAlert } from "@/server/db/schema";
 
 const PAGE_SIZE = 40;
 
@@ -48,6 +48,12 @@ export async function listStock({ q, status, category, sport, page = 1 }: StockF
       colour: productVariant.color,
       quantity: productVariant.stockQuantity,
       status: stockStatus,
+      hasOpenAlert: exists(
+        db
+          .select({ id: stockAlert.alertId })
+          .from(stockAlert)
+          .where(and(eq(stockAlert.variantId, productVariant.variantId), isNull(stockAlert.closedAt))),
+      ).mapWith(Boolean),
     })
     .from(productVariant)
     .innerJoin(product, eq(product.productId, productVariant.productId))

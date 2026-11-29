@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { adjustStockAction } from "@/app/office/stock/actions";
+import { adjustStockAction, sendLowStockAlertAction } from "@/app/office/stock/actions";
 import StockPage from "@/app/office/stock/page";
 import { startSession } from "@/server/auth/sessions";
 import { db } from "@/server/db";
@@ -202,5 +202,55 @@ describe("Staff inventory", () => {
     expect(results.find((result) => result.error)?.error).toContain("Stock changed");
     expect(await readStock(variantId)).toBe(6);
     expect(await auditFor(manager.accountId, "STOCK_CHANGED")).toHaveLength(1);
+  });
+
+  it("lets an employee without an adjustment grant send alerts and shows the open state", async () => {
+    const employee = await createAccount({ role: "EMPLOYEE" });
+    const empty = await createProduct({ stock: 0 });
+    const low = await createProduct({ stock: 5 });
+    const replenished = await createProduct({ stock: 6 });
+    await signIn(employee.accountId);
+
+    const before = await renderStock(low.name);
+    expect(before).toContain("Send alert");
+    expect(before).not.toContain("Adjust stock");
+    expect(await renderStock(replenished.name)).not.toContain("Send alert");
+
+    expect(await sendLowStockAlertAction(empty.variantId)).toHaveProperty("notice");
+    expect(await sendLowStockAlertAction(low.variantId)).toHaveProperty("notice");
+    expect(
+      await db.select().from(stockAlert).where(eq(stockAlert.sentBy, employee.accountId)).orderBy(stockAlert.alertId),
+    ).toMatchObject([
+      { variantId: empty.variantId, quantityAtSend: 0, closedAt: null },
+      { variantId: low.variantId, quantityAtSend: 5, closedAt: null },
+    ]);
+    const after = await renderStock(low.name);
+    expect(after).toContain("Alert already open");
+    expect(after).not.toContain("Send alert");
+    expect(await sendLowStockAlertAction(low.variantId)).toEqual({
+      error: "An open alert already exists for this variant.",
+    });
+    expect(await sendLowStockAlertAction(replenished.variantId)).toEqual({
+      error: "This variant is no longer low or out of stock.",
+    });
+    expect(await sendLowStockAlertAction(2_147_483_647)).toEqual({ error: "Variant not found." });
+    expect(await sendLowStockAlertAction(0)).toEqual({ error: "Invalid stock variant." });
+  });
+
+  it("hides sending from managers and rejects manager and customer action requests", async () => {
+    const manager = await createAccount({ role: "MANAGER" });
+    const customer = await createAccount();
+    const item = await createProduct({ stock: 1 });
+    await signIn(manager.accountId);
+    const html = await renderStock(item.name);
+    expect(html).toContain("Adjust stock");
+    expect(html).not.toContain("Send alert");
+    expect(await sendLowStockAlertAction(item.variantId)).toEqual({
+      error: "Only employees can send low-stock alerts.",
+    });
+
+    await signIn(customer.accountId);
+    await expect(sendLowStockAlertAction(item.variantId)).rejects.toThrow("Forbidden");
+    expect(await db.select().from(stockAlert).where(eq(stockAlert.variantId, item.variantId))).toHaveLength(0);
   });
 });

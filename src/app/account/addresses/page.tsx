@@ -1,4 +1,4 @@
-import { ChevronLeft, MapPin, Pencil, Star, Trash2 } from "lucide-react";
+import { ChevronLeft, MapPin, Pencil, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -9,6 +9,7 @@ import { Permission } from "@/server/auth/permissions";
 import { listAddresses, MAX_ADDRESSES } from "@/server/modules/accounts/profile";
 import { addressListAction } from "../actions";
 import { AddressForm } from "./address-form";
+import { DeleteAddressButton } from "./delete-button";
 
 export const metadata: Metadata = { title: "My addresses" };
 
@@ -90,14 +91,7 @@ export default async function AddressesPage({ searchParams }: PageProps<"/accoun
                       <Star className="size-4" aria-hidden="true" /> Make default
                     </button>
                   )}
-                  <button
-                    name="intent"
-                    value="delete"
-                    className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-mute hover:bg-danger-soft hover:text-danger"
-                    aria-label={`Delete ${a.street}, ${a.city}`}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" /> Delete
-                  </button>
+                  <DeleteAddressButton label={`${a.street}, ${a.city}`} />
                 </form>
               </div>
             </li>

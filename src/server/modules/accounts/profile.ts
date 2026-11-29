@@ -26,9 +26,11 @@ const PHONE = /^\+?[\d\s()-]{7,20}$/;
 const details = z.object({
   fullName: z.string().trim().min(2, "Enter your full name.").max(100, "Use at most 100 characters."),
   email: z.email("Enter a valid email address.").max(254),
+  // Required: TC-CUS-06-02 expects an empty phone number to be refused.
   phone: z
     .string()
     .trim()
+    .min(1, "Enter your phone number.")
     .max(20, "Use at most 20 characters.")
     .refine((value) => value === "" || PHONE.test(value), "Enter a valid phone number."),
 });
@@ -81,10 +83,7 @@ export async function updateProfile(
   try {
     await db.transaction(async (tx) => {
       await tx.update(account).set({ fullName, email }).where(eq(account.accountId, customerId));
-      await tx
-        .update(customer)
-        .set({ phone: phone || null })
-        .where(eq(customer.customerId, customerId));
+      await tx.update(customer).set({ phone }).where(eq(customer.customerId, customerId));
     });
   } catch (error) {
     if (isUniqueViolation(error)) return emailTaken;

@@ -44,7 +44,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         />
         <Field
           name="phone"
-          label="Phone number (optional)"
+          label="Phone number"
           type="tel"
           autoComplete="tel"
           placeholder="+961 70 123 456"

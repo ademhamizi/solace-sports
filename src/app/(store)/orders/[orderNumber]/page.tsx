@@ -168,11 +168,11 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           />
         </section>
       ) : (
-        order.statusCode !== "CANCELLED" &&
-        order.statusCode !== "DELIVERED" && (
+        // FR-CUS-54: Processing, Shipped and Delivered orders send the customer to the store.
+        order.statusCode !== "CANCELLED" && (
           <p className="text-sm text-mute">
-            This order is already being prepared, so it can no longer be cancelled online. To change or cancel it, call
-            us on{" "}
+            This order is {order.statusCode === "DELIVERED" ? "already delivered" : "already being prepared"}, so it can
+            no longer be cancelled online. Please contact the store: call us on{" "}
             <a href={telHref(storeInfo.phone)} className="font-semibold text-ink underline">
               {storeInfo.phone}
             </a>{" "}

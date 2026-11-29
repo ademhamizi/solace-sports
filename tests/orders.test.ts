@@ -1,10 +1,17 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import OrderDetailsPage from "@/app/office/orders/[orderId]/page";
 import { db } from "@/server/db";
-import { customerOrder, orderItem, productVariant } from "@/server/db/schema";
+import { customerOrder, orderItem, orderStatusHistory, payment, productVariant } from "@/server/db/schema";
 import { getStaffOrderDetails, listStaffOrders } from "@/server/modules/orders/queries";
 import { createOrder, createProduct } from "./fixtures";
 import { createAccount } from "./helpers";
+
+vi.mock("@/server/auth/current", () => ({
+  requirePermission: vi.fn().mockResolvedValue({}),
+  can: () => true,
+}));
 
 describe("Staff orders", () => {
   it("combines filters across Beirut day boundaries and sorts pending orders first with a stable tie-breaker", async () => {
@@ -56,7 +63,79 @@ describe("Staff orders", () => {
       deliveryCity: order.deliveryCity,
       deliveryPhone: order.deliveryPhone,
       items: [{ variantId, quantity: 2, unitPrice: "25.00", stockQuantity: 3 }],
+      history: [],
+      payments: [],
     });
     expect(await getStaffOrderDetails(2_147_483_647)).toBeNull();
+  });
+
+  it.each([
+    { status: "DELIVERED", method: "COD", paymentStatus: "PAID", note: null },
+    { status: "CANCELLED", method: "ONLINE_SIM", paymentStatus: "REFUNDED", note: "Customer requested cancellation" },
+  ] as const)("retrieves and displays history and payment for $status orders without actions", async (example) => {
+    const customer = await createAccount({ fullName: "Order Customer" });
+    const staff = await createAccount({ role: "EMPLOYEE", fullName: "Order Employee" });
+    const { orderId, totalAmount } = await createOrder(customer.accountId, example.status);
+    const first = new Date("2026-04-01T08:00:00Z");
+    const tied = new Date("2026-04-01T09:00:00Z");
+    const [processed, completed, placed] = await db
+      .insert(orderStatusHistory)
+      .values([
+        { orderId, statusCode: "PROCESSING", changedAt: tied, changedBy: staff.accountId },
+        { orderId, statusCode: example.status, changedAt: tied, changedBy: staff.accountId, note: example.note },
+        { orderId, statusCode: "PENDING", changedAt: first, changedBy: customer.accountId },
+      ])
+      .returning();
+    const [record] = await db
+      .insert(payment)
+      .values({ orderId, method: example.method, status: example.paymentStatus, amount: totalAmount })
+      .returning();
+
+    const details = await getStaffOrderDetails(orderId);
+    expect(details?.history).toEqual([
+      {
+        historyId: placed.historyId,
+        statusCode: "PENDING",
+        status: "Pending",
+        changedAt: first,
+        actorName: "Order Customer",
+        note: null,
+      },
+      {
+        historyId: processed.historyId,
+        statusCode: "PROCESSING",
+        status: "Processing",
+        changedAt: tied,
+        actorName: "Order Employee",
+        note: null,
+      },
+      {
+        historyId: completed.historyId,
+        statusCode: example.status,
+        status: example.status === "DELIVERED" ? "Delivered" : "Cancelled",
+        changedAt: tied,
+        actorName: "Order Employee",
+        note: example.note,
+      },
+    ]);
+    expect(details?.payments).toEqual([
+      { paymentId: record.paymentId, method: example.method, status: example.paymentStatus },
+    ]);
+
+    const html = renderToStaticMarkup(
+      await OrderDetailsPage({
+        params: Promise.resolve({ orderId: String(orderId) }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(html).toContain("Order history");
+    expect(html).toContain("Order Employee");
+    expect(html).toContain(first.toISOString());
+    expect(html).toContain("Payment information");
+    expect(html).toContain(example.method);
+    expect(html).toContain(example.paymentStatus);
+    if (example.note) expect(html.indexOf(example.note)).toBeGreaterThan(html.indexOf("Order history"));
+    expect(html).not.toContain("Order actions");
+    expect(html).not.toContain("<form");
   });
 });

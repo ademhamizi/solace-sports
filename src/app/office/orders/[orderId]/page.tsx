@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
-import { formatDate } from "@/lib/dates";
-import { requirePermission } from "@/server/auth/current";
+import { formatDate, formatTime } from "@/lib/dates";
+import { can, requirePermission } from "@/server/auth/current";
 import { Permission } from "@/server/auth/permissions";
 import { getStaffOrderDetails } from "@/server/modules/orders/queries";
+import { canCancelOrder, nextOrderStatus } from "@/server/modules/orders/transitions";
+import { advanceOrderAction, cancelOrderAction } from "../actions";
+import { AdvanceOrderForm, CancelOrderForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Order details" };
 
 export default async function OrderDetailsPage({ params }: PageProps<"/office/orders/[orderId]">) {
-  await requirePermission(Permission.ViewOrders);
+  const viewer = await requirePermission(Permission.ViewOrders);
 
   const { orderId } = await params;
   const id = Number(orderId);
@@ -17,6 +20,15 @@ export default async function OrderDetailsPage({ params }: PageProps<"/office/or
 
   const order = await getStaffOrderDetails(id);
   if (!order) notFound();
+
+  const nextStatus = can(viewer, Permission.UpdateOrderStatus) ? nextOrderStatus(order.statusCode) : null;
+  const canCancel = can(viewer, Permission.CancelAnyOrder) && canCancelOrder(order.statusCode);
+  const orderReference = { orderId: id, expectedStatus: order.statusCode };
+  const advanceLabels = {
+    PROCESSING: "Start processing",
+    SHIPPED: "Mark shipped",
+    DELIVERED: order.pendingCod ? "Confirm cash collected and mark delivered" : "Mark delivered",
+  };
 
   return (
     <div className="max-w-6xl space-y-8">
@@ -53,13 +65,47 @@ export default async function OrderDetailsPage({ params }: PageProps<"/office/or
             <dd>{order.deliveryPhone}</dd>
             {order.deliveryNotes && (
               <>
-                <dt className="text-mute">Notes</dt>
+                <dt className="text-mute">Delivery notes</dt>
                 <dd className="whitespace-pre-wrap">{order.deliveryNotes}</dd>
               </>
             )}
           </dl>
         </section>
       </div>
+
+      <section className="space-y-4 rounded-3xl border border-line bg-chalk p-5">
+        <h2 className="text-lg font-bold">Payment information</h2>
+        {order.payments.length === 0 ? (
+          <p className="text-sm text-mute">No payment recorded.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {order.payments.map((payment) => (
+              <li key={payment.paymentId} className="py-3 first:pt-0 last:pb-0">
+                <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-sm">
+                  <dt className="text-mute">Method</dt>
+                  <dd>{payment.method}</dd>
+                  <dt className="text-mute">Status</dt>
+                  <dd>{payment.status}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {(nextStatus || canCancel) && (
+        <section className="space-y-4 rounded-3xl border border-line bg-chalk p-5">
+          <h2 className="text-lg font-bold">Order actions</h2>
+          {nextStatus && (
+            <AdvanceOrderForm
+              key={order.statusCode}
+              action={advanceOrderAction.bind(null, { ...orderReference, status: nextStatus })}
+              label={advanceLabels[nextStatus]}
+            />
+          )}
+          {canCancel && <CancelOrderForm action={cancelOrderAction.bind(null, orderReference)} />}
+        </section>
+      )}
 
       <section className="space-y-4">
         <h2 className="text-lg font-bold">Ordered items</h2>
@@ -101,6 +147,27 @@ export default async function OrderDetailsPage({ params }: PageProps<"/office/or
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+      <section className="space-y-4 rounded-3xl border border-line bg-chalk p-5">
+        <h2 className="text-lg font-bold">Order history</h2>
+        {order.history.length === 0 ? (
+          <p className="text-sm text-mute">No status changes recorded.</p>
+        ) : (
+          <ol className="divide-y divide-line">
+            {order.history.map((entry) => (
+              <li key={entry.historyId} className="space-y-1 py-3 text-sm first:pt-0 last:pb-0">
+                <p className="font-semibold">{entry.status}</p>
+                <p className="text-mute">
+                  <time dateTime={entry.changedAt.toISOString()}>
+                    {formatDate(entry.changedAt)} {formatTime(entry.changedAt)}
+                  </time>
+                  {entry.actorName && <> · {entry.actorName}</>}
+                </p>
+                {entry.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
+              </li>
+            ))}
+          </ol>
         )}
       </section>
     </div>

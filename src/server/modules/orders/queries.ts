@@ -7,6 +7,8 @@ import {
   customerOrder,
   orderItem,
   orderStatus,
+  orderStatusHistory,
+  payment,
   product,
   productVariant,
   type OrderStatusCode,
@@ -72,6 +74,7 @@ export async function getStaffOrderDetails(orderId: number) {
   const [order] = await db
     .select({
       ...orderSummary,
+      statusCode: customerOrder.statusCode,
       deliveryStreet: customerOrder.deliveryStreet,
       deliveryCity: customerOrder.deliveryCity,
       deliveryPhone: customerOrder.deliveryPhone,
@@ -102,5 +105,32 @@ export async function getStaffOrderDetails(orderId: number) {
     .where(eq(orderItem.orderId, orderId))
     .orderBy(product.name, productVariant.sku);
 
-  return { ...order, items };
+  const [history, payments] = await Promise.all([
+    db
+      .select({
+        historyId: orderStatusHistory.historyId,
+        statusCode: orderStatusHistory.statusCode,
+        status: orderStatus.displayName,
+        changedAt: orderStatusHistory.changedAt,
+        actorName: account.fullName,
+        note: orderStatusHistory.note,
+      })
+      .from(orderStatusHistory)
+      .innerJoin(orderStatus, eq(orderStatus.statusCode, orderStatusHistory.statusCode))
+      .leftJoin(account, eq(account.accountId, orderStatusHistory.changedBy))
+      .where(eq(orderStatusHistory.orderId, orderId))
+      .orderBy(orderStatusHistory.changedAt, orderStatusHistory.historyId),
+    db
+      .select({ paymentId: payment.paymentId, method: payment.method, status: payment.status })
+      .from(payment)
+      .where(eq(payment.orderId, orderId))
+      .orderBy(payment.paymentId),
+  ]);
+  const pendingCod =
+    order.statusCode === "SHIPPED" &&
+    payments.length === 1 &&
+    payments[0].method === "COD" &&
+    payments[0].status === "PENDING";
+
+  return { ...order, items, history, payments, pendingCod };
 }

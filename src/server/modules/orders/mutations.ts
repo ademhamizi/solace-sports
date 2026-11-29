@@ -1,5 +1,6 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
 import { type Actor, type Transaction, withActor } from "@/server/db";
 import {
@@ -10,6 +11,7 @@ import {
   productVariant,
   type OrderStatusCode,
 } from "@/server/db/schema";
+import { recordAudit } from "@/server/modules/audit/record";
 import { canCancelOrder, nextOrderStatus } from "./transitions";
 
 type StatusChange = {
@@ -88,5 +90,38 @@ export async function changeOrderStatus(viewer: Actor, change: StatusChange): Pr
       note,
     });
     return { notice: status === "CANCELLED" ? "Order cancelled." : "Order status updated." };
+  });
+}
+
+const refundReference = z.object({
+  orderId: z.number().int().min(1).max(2_147_483_647),
+  paymentId: z.number().int().min(1).max(2_147_483_647),
+});
+
+export async function refundPayment(viewer: Actor, reference: z.input<typeof refundReference>): Promise<FormState> {
+  const parsed = refundReference.safeParse(reference);
+  if (!parsed.success) return { error: "Invalid order or payment." };
+
+  const { orderId, paymentId } = parsed.data;
+  return withActor(viewer, async (tx) => {
+    const updated = await tx
+      .update(payment)
+      .set({ status: "REFUNDED", updatedAt: new Date() })
+      .where(and(eq(payment.paymentId, paymentId), eq(payment.orderId, orderId), eq(payment.status, "PAID")))
+      .returning({ paymentId: payment.paymentId });
+
+    if (updated.length !== 1) return { error: "This payment was not found on the order or is no longer paid." };
+
+    await recordAudit(
+      {
+        event: "PAYMENT_REFUNDED",
+        accountId: viewer.accountId,
+        entityType: "PAYMENT",
+        entityId: updated[0].paymentId,
+        details: `Order #${orderId}`,
+      },
+      tx,
+    );
+    return { notice: "Payment marked as refunded." };
   });
 }

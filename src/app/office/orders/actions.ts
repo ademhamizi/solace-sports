@@ -6,7 +6,7 @@ import type { FormState } from "@/lib/form-state";
 import { requirePermission } from "@/server/auth/current";
 import { Permission } from "@/server/auth/permissions";
 import { orderStatusCodes } from "@/server/db/schema";
-import { changeOrderStatus } from "@/server/modules/orders/mutations";
+import { changeOrderStatus, refundPayment } from "@/server/modules/orders/mutations";
 
 const orderReference = z.object({
   orderId: z.number().int().min(1).max(2_147_483_647),
@@ -47,5 +47,12 @@ export async function cancelOrderAction(
     reason: typeof reason === "string" ? reason : "",
   });
   if (result.notice) refreshOrders(parsed.data.orderId);
+  return result;
+}
+
+export async function refundPaymentAction(reference: { orderId: number; paymentId: number }): Promise<FormState> {
+  const viewer = await requirePermission(Permission.UpdateOrderStatus);
+  const result = await refundPayment(viewer, reference);
+  if (result.notice) revalidatePath(`/office/orders/${reference.orderId}`);
   return result;
 }

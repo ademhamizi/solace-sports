@@ -72,70 +72,74 @@ describe("Staff orders", () => {
   it.each([
     { status: "DELIVERED", method: "COD", paymentStatus: "PAID", note: null },
     { status: "CANCELLED", method: "ONLINE_SIM", paymentStatus: "REFUNDED", note: "Customer requested cancellation" },
-  ] as const)("retrieves and displays history and payment for $status orders without actions", async (example) => {
-    const customer = await createAccount({ fullName: "Order Customer" });
-    const staff = await createAccount({ role: "EMPLOYEE", fullName: "Order Employee" });
-    const { orderId, totalAmount } = await createOrder(customer.accountId, example.status);
-    const first = new Date("2026-04-01T08:00:00Z");
-    const tied = new Date("2026-04-01T09:00:00Z");
-    const [processed, completed, placed] = await db
-      .insert(orderStatusHistory)
-      .values([
-        { orderId, statusCode: "PROCESSING", changedAt: tied, changedBy: staff.accountId },
-        { orderId, statusCode: example.status, changedAt: tied, changedBy: staff.accountId, note: example.note },
-        { orderId, statusCode: "PENDING", changedAt: first, changedBy: customer.accountId },
-      ])
-      .returning();
-    const [record] = await db
-      .insert(payment)
-      .values({ orderId, method: example.method, status: example.paymentStatus, amount: totalAmount })
-      .returning();
+  ] as const)(
+    "retrieves and displays history and payment for $status orders without fulfillment actions",
+    async (example) => {
+      const customer = await createAccount({ fullName: "Order Customer" });
+      const staff = await createAccount({ role: "EMPLOYEE", fullName: "Order Employee" });
+      const { orderId, totalAmount } = await createOrder(customer.accountId, example.status);
+      const first = new Date("2026-04-01T08:00:00Z");
+      const tied = new Date("2026-04-01T09:00:00Z");
+      const [processed, completed, placed] = await db
+        .insert(orderStatusHistory)
+        .values([
+          { orderId, statusCode: "PROCESSING", changedAt: tied, changedBy: staff.accountId },
+          { orderId, statusCode: example.status, changedAt: tied, changedBy: staff.accountId, note: example.note },
+          { orderId, statusCode: "PENDING", changedAt: first, changedBy: customer.accountId },
+        ])
+        .returning();
+      const [record] = await db
+        .insert(payment)
+        .values({ orderId, method: example.method, status: example.paymentStatus, amount: totalAmount })
+        .returning();
 
-    const details = await getStaffOrderDetails(orderId);
-    expect(details?.history).toEqual([
-      {
-        historyId: placed.historyId,
-        statusCode: "PENDING",
-        status: "Pending",
-        changedAt: first,
-        actorName: "Order Customer",
-        note: null,
-      },
-      {
-        historyId: processed.historyId,
-        statusCode: "PROCESSING",
-        status: "Processing",
-        changedAt: tied,
-        actorName: "Order Employee",
-        note: null,
-      },
-      {
-        historyId: completed.historyId,
-        statusCode: example.status,
-        status: example.status === "DELIVERED" ? "Delivered" : "Cancelled",
-        changedAt: tied,
-        actorName: "Order Employee",
-        note: example.note,
-      },
-    ]);
-    expect(details?.payments).toEqual([
-      { paymentId: record.paymentId, method: example.method, status: example.paymentStatus },
-    ]);
+      const details = await getStaffOrderDetails(orderId);
+      expect(details?.history).toEqual([
+        {
+          historyId: placed.historyId,
+          statusCode: "PENDING",
+          status: "Pending",
+          changedAt: first,
+          actorName: "Order Customer",
+          note: null,
+        },
+        {
+          historyId: processed.historyId,
+          statusCode: "PROCESSING",
+          status: "Processing",
+          changedAt: tied,
+          actorName: "Order Employee",
+          note: null,
+        },
+        {
+          historyId: completed.historyId,
+          statusCode: example.status,
+          status: example.status === "DELIVERED" ? "Delivered" : "Cancelled",
+          changedAt: tied,
+          actorName: "Order Employee",
+          note: example.note,
+        },
+      ]);
+      expect(details?.payments).toEqual([
+        { paymentId: record.paymentId, method: example.method, status: example.paymentStatus },
+      ]);
 
-    const html = renderToStaticMarkup(
-      await OrderDetailsPage({
-        params: Promise.resolve({ orderId: String(orderId) }),
-        searchParams: Promise.resolve({}),
-      }),
-    );
-    expect(html).toContain("Order history");
-    expect(html).toContain("Order Employee");
-    expect(html).toContain(first.toISOString());
-    expect(html).toContain("Payment information");
-    expect(html).toContain(example.method);
-    expect(html).toContain(example.paymentStatus);
-    if (example.note) expect(html.indexOf(example.note)).toBeGreaterThan(html.indexOf("Order history"));
-    expect(html).not.toContain("Order actions");
-    expect(html).not.toContain("<form");
-  });
+      const html = renderToStaticMarkup(
+        await OrderDetailsPage({
+          params: Promise.resolve({ orderId: String(orderId) }),
+          searchParams: Promise.resolve({}),
+        }),
+      );
+      expect(html).toContain("Order history");
+      expect(html).toContain("Order Employee");
+      expect(html).toContain(first.toISOString());
+      expect(html).toContain("Payment information");
+      expect(html).toContain(example.method);
+      expect(html).toContain(example.paymentStatus);
+      if (example.note) expect(html.indexOf(example.note)).toBeGreaterThan(html.indexOf("Order history"));
+      expect(html).not.toContain("Order actions");
+      expect(html).not.toContain("Cancel order");
+      expect(html).not.toContain("Mark delivered");
+    },
+  );
 });

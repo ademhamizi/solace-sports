@@ -18,6 +18,7 @@ export const auditEvents = {
   THRESHOLD_CHANGED: { label: "Low-stock threshold", kind: "change" }, // trigger
   STOCK_CHANGED: { label: "Stock adjusted", kind: "change" }, // trigger
   ORDER_STATUS_CHANGED: { label: "Order status", kind: "change" }, // trigger
+  PAYMENT_REFUNDED: { label: "Payment refunded", kind: "change" },
 } as const satisfies Record<string, { label: string; kind: AuditKind }>;
 
 export type AuditEvent = keyof typeof auditEvents;

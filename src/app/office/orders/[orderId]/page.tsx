@@ -6,7 +6,8 @@ import { can, requirePermission } from "@/server/auth/current";
 import { Permission } from "@/server/auth/permissions";
 import { getStaffOrderDetails } from "@/server/modules/orders/queries";
 import { canCancelOrder, nextOrderStatus } from "@/server/modules/orders/transitions";
-import { advanceOrderAction, cancelOrderAction } from "../actions";
+import { advanceOrderAction, cancelOrderAction, refundPaymentAction } from "../actions";
+import { RefundPaymentForm } from "./refund-payment-form";
 import { AdvanceOrderForm, CancelOrderForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Order details" };
@@ -21,7 +22,8 @@ export default async function OrderDetailsPage({ params }: PageProps<"/office/or
   const order = await getStaffOrderDetails(id);
   if (!order) notFound();
 
-  const nextStatus = can(viewer, Permission.UpdateOrderStatus) ? nextOrderStatus(order.statusCode) : null;
+  const canUpdateOrder = can(viewer, Permission.UpdateOrderStatus);
+  const nextStatus = canUpdateOrder ? nextOrderStatus(order.statusCode) : null;
   const canCancel = can(viewer, Permission.CancelAnyOrder) && canCancelOrder(order.statusCode);
   const orderReference = { orderId: id, expectedStatus: order.statusCode };
   const advanceLabels = {
@@ -81,12 +83,22 @@ export default async function OrderDetailsPage({ params }: PageProps<"/office/or
           <ul className="divide-y divide-line">
             {order.payments.map((payment) => (
               <li key={payment.paymentId} className="py-3 first:pt-0 last:pb-0">
+                {order.payments.length > 1 && (
+                  <p className="mb-2 text-sm font-semibold">Payment #{payment.paymentId}</p>
+                )}
                 <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-sm">
                   <dt className="text-mute">Method</dt>
                   <dd>{payment.method}</dd>
                   <dt className="text-mute">Status</dt>
                   <dd>{payment.status}</dd>
                 </dl>
+                {canUpdateOrder && (payment.status === "PAID" || payment.status === "REFUNDED") && (
+                  <RefundPaymentForm
+                    paymentId={payment.paymentId}
+                    refunded={payment.status === "REFUNDED"}
+                    action={refundPaymentAction.bind(null, { orderId: id, paymentId: payment.paymentId })}
+                  />
+                )}
               </li>
             ))}
           </ul>

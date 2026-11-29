@@ -69,6 +69,8 @@ export type ProductSeed = {
   price: string;
   threshold?: number;
   description?: string;
+  /** Photo in public/products, without the .jpg. */
+  image?: string;
   variants: Variant[];
 };
 
@@ -81,6 +83,7 @@ export async function addProduct(item: ProductSeed, catalog: Catalog, skuPrefix:
       brand: item.brand,
       gender: item.gender,
       description: item.description,
+      imageUrl: item.image && `/products/${item.image}.jpg`,
       price: item.price,
       lowStockThreshold: item.threshold ?? 5,
       categoryId: catalog.categoryId(item.category),

@@ -1,0 +1,2 @@
+ALTER TABLE "payment" DROP CONSTRAINT "ck_payment_method";--> statement-breakpoint
+ALTER TABLE "payment" ADD CONSTRAINT "ck_payment_method" CHECK ("payment"."method" in ('COD', 'ONLINE_SIM', 'WHISH_SIM'));

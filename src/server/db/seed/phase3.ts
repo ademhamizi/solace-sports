@@ -34,6 +34,7 @@ export async function seedPhase3() {
   const runningShoes = await addProduct(
     {
       name: "Running shoes",
+      image: "running-shoe",
       brand: "Nike",
       gender: "MEN",
       category: "Footwear",
@@ -47,6 +48,7 @@ export async function seedPhase3() {
   await addProduct(
     {
       name: "Football",
+      image: "football",
       brand: "Adidas",
       category: "Equipment",
       sport: "Football",
@@ -59,6 +61,7 @@ export async function seedPhase3() {
   await addProduct(
     {
       name: "Tennis racket",
+      image: "tennis-racket",
       brand: "Wilson",
       category: "Equipment",
       sport: "Tennis",
@@ -136,6 +139,7 @@ export async function seedPhase3() {
   const shoeX1 = await addProduct(
     {
       name: "Running Shoe X1",
+      image: "running-shoe",
       category: "Footwear",
       sport: "Running",
       price: "60.00",
@@ -153,6 +157,7 @@ export async function seedPhase3() {
   const socks = await addProduct(
     {
       name: "Sports Socks",
+      image: "socks",
       category: "Accessories",
       sport: "Running",
       price: "25.00",
@@ -164,6 +169,7 @@ export async function seedPhase3() {
   const mat = await addProduct(
     {
       name: "Yoga Mat",
+      image: "yoga-mat",
       category: "Equipment",
       sport: "Yoga",
       price: "40.00",

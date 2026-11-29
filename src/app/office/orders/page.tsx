@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { inputClass } from "@/components/ui/field";
 import { formatDate } from "@/lib/dates";
 import { requirePermission } from "@/server/auth/current";
 import { Permission } from "@/server/auth/permissions";
 import { orderStatusCodes } from "@/server/db/schema";
 import { listStaffOrders } from "@/server/modules/orders/queries";
+import { filterControlClass, filterFieldClass } from "../filter-styles";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -40,22 +40,22 @@ export default async function OrdersPage({ searchParams }: PageProps<"/office/or
       <h1 className="display text-5xl sm:text-6xl">Orders</h1>
 
       <form
-        className="grid gap-3 rounded-2xl border border-line bg-chalk p-3 sm:grid-cols-2 xl:grid-cols-5"
+        className="grid items-end gap-3 rounded-2xl border border-line bg-chalk p-3 sm:grid-cols-2 xl:grid-cols-5"
         role="search"
       >
-        <label className="space-y-1 text-sm font-medium">
+        <label className={filterFieldClass}>
           <span>Search</span>
           <input
             name="q"
             defaultValue={filters.q}
             maxLength={100}
-            placeholder="Order number or customer"
-            className={inputClass}
+            placeholder="Order # or customer"
+            className={filterControlClass}
           />
         </label>
-        <label className="space-y-1 text-sm font-medium">
+        <label className={filterFieldClass}>
           <span>Status</span>
-          <select name="status" defaultValue={filters.status ?? ""} className={inputClass}>
+          <select name="status" defaultValue={filters.status ?? ""} className={filterControlClass}>
             <option value="">All statuses</option>
             {orderStatusCodes.map((status) => (
               <option key={status} value={status}>
@@ -64,15 +64,15 @@ export default async function OrdersPage({ searchParams }: PageProps<"/office/or
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-sm font-medium">
+        <label className={filterFieldClass}>
           <span>From</span>
-          <input type="date" name="from" defaultValue={filters.from} className={inputClass} />
+          <input type="date" name="from" defaultValue={filters.from} className={filterControlClass} />
         </label>
-        <label className="space-y-1 text-sm font-medium">
+        <label className={filterFieldClass}>
           <span>To</span>
-          <input type="date" name="to" defaultValue={filters.to} className={inputClass} />
+          <input type="date" name="to" defaultValue={filters.to} className={filterControlClass} />
         </label>
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" variant="ink">
             Apply
           </Button>
@@ -89,7 +89,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/office/or
           No orders match these filters.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-3xl border border-line bg-chalk">
+        <div className="min-w-0 overflow-x-auto rounded-3xl border border-line bg-chalk">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-mute">
               <tr>

@@ -38,7 +38,12 @@ export default async function OrderDetailsPage({ params }: PageProps<"/office/or
         <ButtonLink href="/office/orders" variant="outline">
           Back to orders
         </ButtonLink>
-        <h1 className="display text-5xl sm:text-6xl">Order {order.orderNumber}</h1>
+        <h1 className="display text-4xl sm:text-6xl">
+          Order{" "}
+          <span className="inline-block max-w-full text-3xl [overflow-wrap:anywhere] sm:text-inherit">
+            {order.orderNumber}
+          </span>
+        </h1>
       </header>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -128,16 +133,16 @@ export default async function OrderDetailsPage({ params }: PageProps<"/office/or
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-mute">
                 <tr>
-                  <th scope="col" className="px-5 py-3">
+                  <th scope="col" className="px-3 py-3 sm:px-5">
                     Item
                   </th>
-                  <th scope="col" className="px-5 py-3 text-right">
+                  <th scope="col" className="px-3 py-3 sm:px-5 text-right">
                     Quantity
                   </th>
-                  <th scope="col" className="px-5 py-3 text-right">
+                  <th scope="col" className="px-3 py-3 sm:px-5 text-right">
                     Unit price
                   </th>
-                  <th scope="col" className="px-5 py-3 text-right">
+                  <th scope="col" className="px-3 py-3 sm:px-5 text-right">
                     Current stock
                   </th>
                 </tr>
@@ -145,15 +150,15 @@ export default async function OrderDetailsPage({ params }: PageProps<"/office/or
               <tbody className="divide-y divide-line">
                 {order.items.map((item) => (
                   <tr key={item.variantId}>
-                    <th scope="row" className="px-5 py-4">
+                    <th scope="row" className="px-3 py-4 sm:px-5">
                       {item.name}
                       <span className="block font-normal text-mute">
                         {item.sku} · {item.size} · {item.color}
                       </span>
                     </th>
-                    <td className="px-5 py-4 text-right tabular-nums">{item.quantity}</td>
-                    <td className="px-5 py-4 text-right tabular-nums">{item.unitPrice}</td>
-                    <td className="px-5 py-4 text-right tabular-nums">{item.stockQuantity}</td>
+                    <td className="px-3 py-4 sm:px-5 text-right tabular-nums">{item.quantity}</td>
+                    <td className="px-3 py-4 sm:px-5 text-right tabular-nums">{item.unitPrice}</td>
+                    <td className="px-3 py-4 sm:px-5 text-right tabular-nums">{item.stockQuantity}</td>
                   </tr>
                 ))}
               </tbody>

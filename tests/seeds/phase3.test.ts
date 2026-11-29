@@ -14,6 +14,8 @@ import {
   stockAlert,
 } from "@/server/db/schema";
 import { seedDatabase } from "@/server/db/seed";
+import { countStockShortages } from "@/server/modules/inventory/queries";
+import { countWorkQueueOrders } from "@/server/modules/orders/queries";
 import { meta } from "../helpers";
 
 beforeAll(async () => {
@@ -49,6 +51,11 @@ describe("Phase III Appendix F test data", () => {
       const [row] = await db.select().from(account).where(eq(account.email, email));
       expect(await permissionsOf(row.accountId, "EMPLOYEE")).not.toContain("ADJUST_STOCK");
     }
+  });
+
+  it("counts both Appendix F fixture groups in the staff dashboard", async () => {
+    expect(await countWorkQueueOrders()).toEqual({ pending: 3, processing: 1, shipped: 2 });
+    expect(await countStockShortages()).toEqual({ low: 3, out: 2 });
   });
 
   it("stocks Running Shoe X1 by size with the listed SKUs", async () => {

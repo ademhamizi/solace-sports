@@ -41,9 +41,21 @@ describe("FR-CUS-06 personal details", () => {
     expect(await getProfile(me.accountId)).toMatchObject({ fullName: "Lea Haddad Khoury", phone: "+961 70 555 444" });
   });
 
+  it("TC-CUS-06-02 refuses an empty phone number and keeps the old one", async () => {
+    await updateProfile(me.accountId, { fullName: "Lea", email: me.email, phone: "71 999 888", currentPassword: "" });
+    const result = await updateProfile(me.accountId, {
+      fullName: "Lea",
+      email: me.email,
+      phone: " ",
+      currentPassword: "",
+    });
+    expect(result).toMatchObject({ ok: false, fieldErrors: { phone: "Enter your phone number." } });
+    expect((await getProfile(me.accountId))?.phone).toBe("71 999 888");
+  });
+
   it("changes the email only with the current password, and the new email signs in", async () => {
     const next = uniqueEmail("lea-new");
-    const base = { fullName: "Lea Haddad", email: next, phone: "" };
+    const base = { fullName: "Lea Haddad", email: next, phone: "71 999 888" };
 
     expect(await updateProfile(me.accountId, { ...base, currentPassword: "" })).toMatchObject({
       ok: false,
@@ -70,7 +82,7 @@ describe("FR-CUS-06 personal details", () => {
       await updateProfile(me.accountId, {
         fullName: "Lea",
         email: other.email,
-        phone: "",
+        phone: "71 999 888",
         currentPassword: CUSTOMER_PASSWORD,
       }),
     ).toMatchObject({ ok: false, fieldErrors: { email: "This email address is already used by another account." } });

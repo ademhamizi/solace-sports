@@ -130,13 +130,8 @@ export function AddToCart({ productId, variants, colors, sizes, lowStock, viewer
                 ))}
               </select>
             </label>
-            <SubmitButton
-              variant="ink"
-              className="flex-1"
-              disabled={!chosen || chosen.stock === 0}
-              pendingLabel="Adding…"
-            >
-              {!size ? "Choose a size" : chosen?.stock === 0 ? "Out of stock" : "Add to cart"}
+            <SubmitButton variant="ink" className="flex-1" disabled={chosen?.stock === 0} pendingLabel="Adding…">
+              {chosen?.stock === 0 ? "Out of stock" : "Add to cart"}
             </SubmitButton>
           </div>
           {state.error && <Notice tone="error">{state.error}</Notice>}

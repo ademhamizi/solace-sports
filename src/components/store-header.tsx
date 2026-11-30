@@ -1,4 +1,4 @@
-import { ShoppingBag } from "lucide-react";
+import { Heart, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { getViewer } from "@/server/auth/current";
 import { isStaff, policy } from "@/server/auth/policy";
@@ -31,6 +31,15 @@ export async function StoreHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-1 sm:gap-2">
+          {shopper && (
+            <Link
+              href="/wishlist"
+              className="grid size-10 place-items-center rounded-full hover:bg-ink/5"
+              aria-label="Wishlist"
+            >
+              <Heart className="size-5" aria-hidden="true" />
+            </Link>
+          )}
           {shopper && (
             <Link
               href="/cart"

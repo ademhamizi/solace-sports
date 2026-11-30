@@ -21,8 +21,9 @@ function connect(url: string): Connection {
 
   if (/^postgres(ql)?:\/\//.test(url)) {
     // Serverless hosts run many short-lived instances. A few connections each, closed when idle,
-    // keep the total under the Supabase pooler limit. prepare: false suits its transaction mode.
-    const client = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10 });
+    // keep the total under the Supabase pooler limit. Its transaction mode needs prepare: false and
+    // hangs on pipelined queries, so extra queries wait for a free connection (max_pipeline: 1).
+    const client = postgres(url, { prepare: false, max: 5, max_pipeline: 1, idle_timeout: 20, connect_timeout: 10 });
     return {
       db: drizzlePostgres(client, options) as unknown as Database,
       driver: "postgres",

@@ -18,9 +18,11 @@ type Props = {
   lowStock: number;
   /** "customer" can buy, "guest" is asked to sign in (FR-CUS-23), "staff" only looks. */
   viewer: "customer" | "guest" | "staff";
+  /** Where a guest returns after signing in. Defaults to this product's page. */
+  signInNext?: string;
 };
 
-export function AddToCart({ productId, variants, colors, sizes, lowStock, viewer }: Props) {
+export function AddToCart({ productId, variants, colors, sizes, lowStock, viewer, signInNext }: Props) {
   const [state, action] = useActionState(addToCartAction, {} as FormState);
   // Start on the first colour that has stock, and pick the size only when there is one choice.
   const [color, setColor] = useState(
@@ -148,7 +150,11 @@ export function AddToCart({ productId, variants, colors, sizes, lowStock, viewer
 
       {viewer === "guest" && (
         <div className="space-y-2">
-          <ButtonLink href={`/login?next=/shop/${productId}`} variant="ink" className="w-full">
+          <ButtonLink
+            href={`/login?next=${encodeURIComponent(signInNext ?? `/shop/${productId}`)}`}
+            variant="ink"
+            className="w-full"
+          >
             Sign in to add to cart
           </ButtonLink>
           <p className="text-center text-sm text-mute">

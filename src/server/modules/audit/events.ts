@@ -19,6 +19,9 @@ export const auditEvents = {
   STOCK_CHANGED: { label: "Stock adjusted", kind: "change" }, // trigger
   ORDER_STATUS_CHANGED: { label: "Order status", kind: "change" }, // trigger
   PAYMENT_REFUNDED: { label: "Payment refunded", kind: "change" },
+  GEAR_RULE_CREATED: { label: "Gear rule added", kind: "change" },
+  GEAR_RULE_CHANGED: { label: "Gear rule edited", kind: "change" },
+  GEAR_RULE_STATUS_CHANGED: { label: "Gear rule status", kind: "change" },
 } as const satisfies Record<string, { label: string; kind: AuditKind }>;
 
 export type AuditEvent = keyof typeof auditEvents;

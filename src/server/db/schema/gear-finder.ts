@@ -15,6 +15,8 @@ export const recommendationRule = pgTable(
     experienceLevel: varchar({ length: 12, enum: experienceLevels }).notNull(),
     budgetMin: numeric({ precision: 10, scale: 2 }).notNull(),
     budgetMax: numeric({ precision: 10, scale: 2 }).notNull(),
+    /** The questionnaire preference this rule answers, such as "Cushioning". Empty means any preference (FR-CUS-37). */
+    preference: varchar({ length: 40 }),
     isActive: boolean().notNull().default(true),
     updatedBy: integer().references(() => staff.staffId, { onDelete: "set null" }),
   },

@@ -8,6 +8,9 @@ export type AuditEntry = {
   entityType?: string;
   entityId?: string | number;
   details?: string;
+  /** Before and after, shown in the audit log as "from → to". */
+  oldValue?: Record<string, unknown>;
+  newValue?: Record<string, unknown>;
   ipAddress?: string | null;
 };
 
@@ -18,6 +21,8 @@ export async function recordAudit(entry: AuditEntry, executor: Executor = db) {
     entityType: entry.entityType,
     entityId: entry.entityId?.toString(),
     details: entry.details?.slice(0, 500),
+    oldValue: entry.oldValue ?? null,
+    newValue: entry.newValue ?? null,
     ipAddress: entry.ipAddress ?? null,
   });
 }

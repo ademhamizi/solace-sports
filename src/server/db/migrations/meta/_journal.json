@@ -43,6 +43,13 @@
       "when": 1795966105986,
       "tag": "0005_whish_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796014665640,
+      "tag": "0006_gear_finder_preference",
+      "breakpoints": true
     }
   ]
 }

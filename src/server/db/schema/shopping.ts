@@ -77,20 +77,22 @@ export const kit = pgTable(
   (t) => [index().on(t.customerId), index().on(t.sportId)],
 );
 
+/** One size and colour in a kit (FR-CUS-42, FR-CUS-43), so the whole kit can go to the cart as is. */
 export const kitItem = pgTable(
   "kit_item",
   {
     kitId: integer()
       .notNull()
       .references(() => kit.kitId, { onDelete: "cascade" }),
-    productId: integer()
+    variantId: integer()
       .notNull()
-      .references(() => product.productId, { onDelete: "cascade" }),
+      .references(() => productVariant.variantId, { onDelete: "cascade" }),
     quantity: integer().notNull().default(1),
+    addedAt: timestamptz().notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.kitId, t.productId] }),
+    primaryKey({ columns: [t.kitId, t.variantId] }),
     check("ck_kit_item_quantity", sql`${t.quantity} > 0`),
-    index().on(t.productId),
+    index().on(t.variantId),
   ],
 );

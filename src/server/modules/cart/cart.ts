@@ -75,6 +75,61 @@ export async function addToCart(customerId: number, variantId: number, quantity:
   return { ok: true };
 }
 
+/**
+ * Adds several sizes and colours to the cart in one action, all or nothing (FR-CUS-45).
+ * Nothing is added when any line is unavailable; the error names every such item.
+ */
+export async function addLinesToCart(
+  customerId: number,
+  lines: { variantId: number; quantity: number }[],
+): Promise<CartResult> {
+  if (lines.length === 0) return { ok: false, error: "There is nothing to add." };
+
+  return db.transaction(async (tx) => {
+    const cartId = await cartIdOf(customerId, tx);
+    const problems: string[] = [];
+    const writes: { variantId: number; quantity: number }[] = [];
+
+    for (const line of lines) {
+      const [row] = await tx
+        .select({
+          stock: productVariant.stockQuantity,
+          name: product.name,
+          size: productVariant.size,
+          color: productVariant.color,
+          onSale: sql<boolean>`${productVariant.isActive} and ${product.isActive} and ${category.isActive} and ${sport.isActive}`,
+          inCart: sql<number>`coalesce((select ${cartItem.quantity} from ${cartItem}
+            where ${cartItem.cartId} = ${cartId} and ${cartItem.variantId} = ${productVariant.variantId}), 0)`.mapWith(
+            Number,
+          ),
+        })
+        .from(productVariant)
+        .innerJoin(product, eq(product.productId, productVariant.productId))
+        .innerJoin(category, eq(category.categoryId, product.categoryId))
+        .innerJoin(sport, eq(sport.sportId, product.sportId))
+        .where(eq(productVariant.variantId, line.variantId));
+
+      const wanted = (row?.inCart ?? 0) + line.quantity;
+      if (!row || !row.onSale || row.stock === 0)
+        problems.push(row ? `${row.name} (${row.size}, ${row.color})` : "An item");
+      else if (wanted > limitFor(row.stock)) problems.push(`${row.name} (${row.size}, ${row.color})`);
+      else writes.push({ variantId: line.variantId, quantity: wanted });
+    }
+
+    if (problems.length > 0) {
+      return { ok: false, error: `Not enough stock for: ${problems.join(", ")}. Nothing was added.` };
+    }
+
+    for (const { variantId, quantity } of writes) {
+      await tx
+        .insert(cartItem)
+        .values({ cartId, variantId, quantity })
+        .onConflictDoUpdate({ target: [cartItem.cartId, cartItem.variantId], set: { quantity } });
+    }
+    return { ok: true };
+  });
+}
+
 /** Changes a cart line's quantity; zero removes it (FR-CUS-18). */
 export async function setCartQuantity(customerId: number, variantId: number, quantity: number): Promise<CartResult> {
   if (!Number.isInteger(quantity) || quantity < 0) return { ok: false, error: "Enter a whole number." };

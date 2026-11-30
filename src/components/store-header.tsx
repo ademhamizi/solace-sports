@@ -22,6 +22,11 @@ export async function StoreHeader() {
             <Link href="/shop" className="rounded-full px-2.5 py-2 text-sm font-semibold hover:bg-ink/5 sm:px-3">
               Shop
             </Link>
+            {shopper && (
+              <Link href="/kits" className="rounded-full px-2.5 py-2 text-sm font-semibold hover:bg-ink/5 sm:px-3">
+                Kits
+              </Link>
+            )}
             <Link
               href="/gear-finder"
               className="rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap hover:bg-ink/5 sm:px-3"

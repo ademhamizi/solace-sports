@@ -7,7 +7,9 @@ import { getViewer } from "@/server/auth/current";
 import { isStaff } from "@/server/auth/policy";
 import { genderLabels } from "@/server/modules/catalog/filters";
 import { getProduct } from "@/server/modules/catalog/product";
+import { isInWishlist } from "@/server/modules/wishlist/wishlist";
 import { AddToCart } from "./add-to-cart";
+import { WishlistButton } from "./wishlist-button";
 
 const idOf = (value: string) => (/^\d{1,9}$/.test(value) ? Number(value) : null);
 
@@ -17,13 +19,15 @@ export async function generateMetadata({ params }: PageProps<"/shop/[id]">): Pro
   return { title: item?.name ?? "Product not found" };
 }
 
-/** The product page (FR-CUS-14 to FR-CUS-16). */
+/** The product page (FR-CUS-14 to FR-CUS-16, FR-CUS-21). */
 export default async function ProductPage({ params }: PageProps<"/shop/[id]">) {
   const id = idOf((await params).id);
   const [item, viewer] = await Promise.all([id ? getProduct(id) : null, getViewer()]);
   if (!item) notFound();
 
   const inStock = item.variants.some((v) => v.stock > 0);
+  const role = !viewer ? "guest" : isStaff(viewer.roleCode) ? "staff" : "customer";
+  const saved = role === "customer" && viewer ? await isInWishlist(viewer.accountId, item.productId) : false;
 
   return (
     <div className="space-y-6">
@@ -75,8 +79,10 @@ export default async function ProductPage({ params }: PageProps<"/shop/[id]">) {
             colors={item.colors}
             sizes={item.sizes}
             lowStock={Math.max(3, Math.min(item.lowStockThreshold, 5))}
-            viewer={!viewer ? "guest" : isStaff(viewer.roleCode) ? "staff" : "customer"}
+            viewer={role}
           />
+
+          <WishlistButton productId={item.productId} saved={saved} viewer={role} />
 
           <ul className="space-y-1 border-t border-line pt-5 text-sm text-mute">
             <li>Delivery to your door across Lebanon.</li>

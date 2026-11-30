@@ -16,6 +16,7 @@ import {
 import { seedDatabase } from "@/server/db/seed";
 import { countStockShortages } from "@/server/modules/inventory/queries";
 import { countWorkQueueOrders } from "@/server/modules/orders/queries";
+import { lowStockReport, salesByPeriod, salesByProduct, salesBySport } from "@/server/modules/reports/sales";
 import { meta } from "../helpers";
 
 beforeAll(async () => {
@@ -101,5 +102,25 @@ describe("Phase III Appendix F test data", () => {
     const [basketball] = await db.select().from(sport).where(eq(sport.name, "Basketball"));
     expect(await db.select().from(product).where(eq(product.sportId, basketball.sportId))).toHaveLength(0);
     expect(await db.select().from(stockAlert)).toHaveLength(0);
+  });
+
+  it("gives the sales reports for 1 to 5 November 2026, without the cancelled SO-2006 (FR-MGR-18 to 21)", async () => {
+    const range = { from: "2026-11-01", to: "2026-11-05" };
+    expect(await salesByPeriod(range)).toMatchObject({ orders: 7, quantity: 10, sales: "475.00" });
+    expect(await salesByProduct(range)).toMatchObject([
+      { name: "Running Shoe X1", quantity: 4, sales: "240.00" },
+      { name: "Yoga Mat", quantity: 2, sales: "80.00" },
+      { name: "Running shoes", quantity: 1, sales: "80.00" },
+      { name: "Sports Socks", quantity: 3, sales: "75.00" },
+    ]);
+    expect(await salesBySport(range)).toMatchObject([
+      { name: "Running", quantity: 8, sales: "395.00" },
+      { name: "Yoga", quantity: 2, sales: "80.00" },
+    ]);
+    expect((await lowStockReport()).map((row) => [row.sku, row.quantity, row.threshold])).toEqual([
+      ["FB-01", 3, 5],
+      ["RS-X1-42-BLK", 4, 5],
+      ["RS-X1-41-BLK", 5, 5],
+    ]);
   });
 });

@@ -1,0 +1,1 @@
+ALTER TABLE "recommendation_rule" ADD COLUMN "preference" varchar(40);

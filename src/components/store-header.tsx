@@ -23,6 +23,12 @@ export async function StoreHeader() {
               Shop
             </Link>
             <Link
+              href="/gear-finder"
+              className="rounded-full px-2.5 py-2 text-sm font-semibold whitespace-nowrap hover:bg-ink/5 sm:px-3"
+            >
+              Gear Finder
+            </Link>
+            <Link
               href="/contact"
               className="hidden rounded-full px-3 py-2 text-sm font-semibold hover:bg-ink/5 sm:block"
             >

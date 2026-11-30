@@ -5,6 +5,7 @@ import { formatDate, formatDay, greeting } from "@/lib/dates";
 import { accessSummary } from "@/server/auth/access";
 import { can, requireStaff } from "@/server/auth/current";
 import { Permission } from "@/server/auth/permissions";
+import { listOpenAlerts } from "@/server/modules/inventory/open-alerts";
 import { countStockShortages } from "@/server/modules/inventory/queries";
 import { countWorkQueueOrders } from "@/server/modules/orders/queries";
 import { LowStockAlerts } from "./low-stock-alerts";
@@ -13,10 +14,11 @@ export const metadata: Metadata = { title: "Back office" };
 
 export default async function OfficeHome() {
   const viewer = await requireStaff();
-  const [access, orders, inventory] = await Promise.all([
+  const [access, orders, inventory, alerts] = await Promise.all([
     accessSummary(viewer.accountId, viewer.roleCode),
     can(viewer, Permission.ViewOrders) ? countWorkQueueOrders() : null,
     can(viewer, Permission.ViewStock) ? countStockShortages() : null,
+    viewer.roleCode === "MANAGER" ? listOpenAlerts() : null,
   ]);
   const grants = access.filter((line) => line.grantedBy);
 
@@ -59,7 +61,7 @@ export default async function OfficeHome() {
         </div>
       )}
 
-      {viewer.roleCode === "MANAGER" && <LowStockAlerts />}
+      {alerts && <LowStockAlerts alerts={alerts} />}
 
       <section aria-labelledby="access-title" className="rounded-3xl border border-line bg-chalk">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-6 py-5">

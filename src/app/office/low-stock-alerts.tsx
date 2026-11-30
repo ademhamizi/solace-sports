@@ -1,16 +1,14 @@
 import { BellRing, CheckCheck } from "lucide-react";
 import Link from "next/link";
 import { formatDate, formatTime } from "@/lib/dates";
-import { listOpenAlerts } from "@/server/modules/inventory/open-alerts";
+import type { OpenAlert } from "@/server/modules/inventory/open-alerts";
 
 /**
  * The manager dashboard's list of open low-stock alerts (FR-MGR-26): product, size,
  * colour, current quantity, date and the employee who sent it. "Restock" opens that size
  * on the product page; saving a new quantity there closes the alert.
  */
-export async function LowStockAlerts() {
-  const alerts = await listOpenAlerts();
-
+export function LowStockAlerts({ alerts }: { alerts: OpenAlert[] }) {
   return (
     <section aria-labelledby="alerts-title" className="rounded-3xl border border-line bg-chalk">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-6 py-5">

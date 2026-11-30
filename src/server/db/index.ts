@@ -20,7 +20,9 @@ function connect(url: string): Connection {
   const options = { schema, casing: "snake_case" } as const;
 
   if (/^postgres(ql)?:\/\//.test(url)) {
-    const client = postgres(url, { prepare: false });
+    // Serverless hosts run many short-lived instances. A few connections each, closed when idle,
+    // keep the total under the Supabase pooler limit. prepare: false suits its transaction mode.
+    const client = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10 });
     return {
       db: drizzlePostgres(client, options) as unknown as Database,
       driver: "postgres",

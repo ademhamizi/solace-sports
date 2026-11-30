@@ -7,6 +7,7 @@ import { can, requireStaff } from "@/server/auth/current";
 import { Permission } from "@/server/auth/permissions";
 import { countStockShortages } from "@/server/modules/inventory/queries";
 import { countWorkQueueOrders } from "@/server/modules/orders/queries";
+import { LowStockAlerts } from "./low-stock-alerts";
 
 export const metadata: Metadata = { title: "Back office" };
 
@@ -57,6 +58,8 @@ export default async function OfficeHome() {
           )}
         </div>
       )}
+
+      {viewer.roleCode === "MANAGER" && <LowStockAlerts />}
 
       <section aria-labelledby="access-title" className="rounded-3xl border border-line bg-chalk">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-6 py-5">

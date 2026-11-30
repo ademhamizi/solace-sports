@@ -24,6 +24,7 @@ export function AccountMenu({ viewer }: { viewer: Viewer }) {
         { href: "/account", label: "My account" },
         { href: "/orders", label: "My orders" },
         { href: "/wishlist", label: "Wishlist" },
+        { href: "/kits", label: "My kits" },
         { href: "/account/security", label: "Password & security" },
       ];
 

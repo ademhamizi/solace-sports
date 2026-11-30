@@ -50,6 +50,13 @@
       "when": 1796014665640,
       "tag": "0006_gear_finder_preference",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796032279617,
+      "tag": "0007_kit_items_by_size_and_colour",
+      "breakpoints": true
     }
   ]
 }

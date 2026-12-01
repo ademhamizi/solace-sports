@@ -4,6 +4,25 @@ Online store and back office for a sports retailer in Lebanon. CSC 490 Software 
 
 Customers browse, build kits and order gear. Employees process orders and stock. Managers run the catalogue, the staff and the audit log. Everyone signs in through the same door and sees only what their role allows.
 
+**Live site:** https://solace-sports.vercel.app/
+
+## Team
+
+| Member | Module | Built |
+| ------ | ------ | ----- |
+| Doha Sanaknaki | Customer (M1) | Shop, search and filters, cart, checkout (cash, card, Whish), my orders and cancelling, profile and saved addresses, wishlist, Build Your Sports Kit |
+| Talia Itani | Employee (M2) | Order list and status updates, cancellations, stock list and adjustments, refunds, low-stock alerts, employee dashboard |
+| Sarah Ghanawi | Manager (M3) | Products, prices, sizes and colours, sports and categories, thresholds, employees and permission grants, low-stock alerts on the manager dashboard |
+| Adem Hamizi | System (M4) | Project setup and CI, database schema and migrations, sign-in, sessions, lockout, password rules and reset, access checks, audit log, close account, test data |
+| Nouran AbdelRahman | Gear Finder, reports (M5) | Gear Finder for customers and its rules page, sales reports |
+
+## Features
+
+- **Customers:** register and sign in, browse by sport, search and filter, wishlist, build and save sports kits, cart, checkout with cash on delivery or a simulated card or Whish payment, follow and cancel orders, close their account.
+- **Employees:** process orders (Pending, Processing, Shipped, Delivered), cancel with a reason, refund card payments, adjust stock, handle low-stock alerts.
+- **Managers:** products, sizes and colours, sports and categories, staff accounts, permission grants, Gear Finder rules, sales and low-stock reports, the audit log.
+- **Gear Finder:** recommends gear from the sport, level, budget and preference a customer gives.
+
 ## Quick start
 
 You need Node.js 22. No database server is needed: development uses [PGlite](https://pglite.dev), a full PostgreSQL that runs inside Node and stores its files in `.data/`.
@@ -83,7 +102,31 @@ src/
 tests/                        one file per area, test names carry Phase III test case IDs
 ```
 
-## Building your module
+## Testing
+
+**Automated tests.** 277 tests (`npm test`) run against a real in-memory PostgreSQL database, with 90.55% statement coverage (`npm run test:coverage`; NFR-08 asks for 70%). A test that covers a Phase III test case starts with its ID, for example `TC-EMP-07-01`.
+
+**Chapter IX test cases.** All 219 test cases were executed on the final build on 30 November 2026, with the Table 14 data loaded (`npm run db:reset:phase3`). The results are in the final report, Chapter IX and Appendix G.E.
+
+| Result | Test cases |
+| ------ | ---------- |
+| Passed | 202 |
+| At least one step failed | 7 |
+| Partly executed | 3 |
+| Not executed (they need production monitoring, a load-test machine, a backup restore, usability participants, screen readers or Safari) | 7 |
+
+## Known issues
+
+Found while executing the test cases, and not yet fixed:
+
+- The staff order list has no payment-method column (TC-EMP-07-01) and no sort option (TC-EMP-08-01).
+- When an order changed in the meantime, the message does not show its current status (TC-EMP-21-01).
+- The audit log cannot be filtered to stock changes alone (TC-MGR-23-01).
+- Signing out opens the sign-in page instead of the home page (TC-CUS-05-01).
+- On the cart page the product picture link has no accessible name, and at 320 px the store menu is 26 px wider than the screen (TC-NFR-07-01).
+- IP addresses are stored for sign-in sessions and the audit log, beyond the personal data listed in NFR-09 (TC-NFR-09-01).
+
+## Contributing
 
 **Protect every page and server action.** The first line decides who may continue. A refusal answers HTTP 403 and is written to the audit log (FR-SYS-06).
 
